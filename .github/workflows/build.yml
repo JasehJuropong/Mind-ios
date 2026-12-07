@@ -1,8 +1,35 @@
-name: iOS build check
+
+name: Build MIND IPA
+
 on: [push, workflow_dispatch]
+
 jobs:
   build:
     runs-on: macos-15
+
     steps:
       - uses: actions/checkout@v4
-      - run: xcodebuild -project MIND.xcodeproj -target MIND -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+
+      - name: Build iOS App
+        run: |
+          xcodebuild \
+            -project MIND.xcodeproj \
+            -target MIND \
+            -configuration Release \
+            -sdk iphoneos \
+            CONFIGURATION_BUILD_DIR="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Create IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/MIND.app Payload/
+          zip -qr MIND.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIND-iOS
+          path: MIND.ipa
